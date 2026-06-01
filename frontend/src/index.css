@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-gray-50 text-gray-900;
+  }
+}
+
+/* Glassmorphism utility */
+.glass {
+  @apply bg-white bg-opacity-20 backdrop-blur-lg border border-white/30 shadow-lg;
+}
+
+.card-hover {
+  @apply transition-transform duration-300 hover:scale-[1.02] hover:shadow-xl;
+}
