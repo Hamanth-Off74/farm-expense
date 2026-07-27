@@ -223,7 +223,7 @@ export default function Expenses() {
                                             <div className="flex justify-end items-center space-x-1.5">
                                                 {item.billImage && (
                                                     <a
-                                                        href={`http://localhost:5000/${item.billImage}`}
+                                                        href={`${import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'}/${item.billImage}`}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
                                                         className="text-gray-400 hover:text-emerald-600 transition-colors p-1.5 rounded-lg hover:bg-gray-100"
