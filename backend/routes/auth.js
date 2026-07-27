@@ -97,7 +97,7 @@ router.post('/login', async (req, res) => {
 // @access  Private
 router.get('/me', protect, async (req, res) => {
   try {
-    const user = await User.findById(req.user.id);
+    const user = await User.findById(req.user._id);
     res.json({
       success: true,
       user: {
@@ -123,7 +123,7 @@ router.put('/update', protect, async (req, res) => {
     const { name, phone, farmName, location } = req.body;
 
     const user = await User.findByIdAndUpdate(
-      req.user.id,
+      req.user._id,
       { name, phone, farmName, location },
       { new: true, runValidators: true }
     );
@@ -139,6 +139,30 @@ router.put('/update', protect, async (req, res) => {
         location: user.location
       }
     });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// @route   GET /api/auth/vapid-key
+// @desc    Get VAPID public key for push notifications
+// @access  Private
+router.get('/vapid-key', protect, (req, res) => {
+  res.json({
+    success: true,
+    publicKey: process.env.VAPID_PUBLIC_KEY
+  });
+});
+
+// @route   POST /api/auth/subscribe
+// @desc    Save push subscription for user
+// @access  Private
+router.post('/subscribe', protect, async (req, res) => {
+  try {
+    const { subscription } = req.body;
+    await User.findByIdAndUpdate(req.user._id, { pushSubscription: subscription });
+    res.json({ success: true, message: 'Push subscription saved' });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Server error', error: err.message });

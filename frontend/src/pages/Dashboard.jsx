@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../api';
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend } from 'recharts';
-import { ArrowUpCircle, ArrowDownCircle, Banknote, Calendar, Sun, Cloud, CloudRain, CheckCircle, Clock } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { useTheme } from '../context/ThemeContext';
+import {
+    ArrowUpRight, ArrowDownRight, Banknote, Calendar,
+    CheckCircle, Clock, AlertCircle, ArrowRight, Sprout
+} from 'lucide-react';
 import BudgetTracker from '../components/BudgetTracker';
 
 export default function Dashboard() {
-    const { darkMode } = useTheme();
+    const navigate = useNavigate();
     const [data, setData] = useState(null);
     const [tasks, setTasks] = useState([]);
+    const [allTasks, setAllTasks] = useState([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -17,12 +20,14 @@ export default function Dashboard() {
             try {
                 const [summaryRes, tasksRes] = await Promise.all([
                     api.get('/dashboard/summary'),
-                    api.get('/tasks')
+                    api.get('/tasks'),
                 ]);
                 setData(summaryRes.data.data);
-                setTasks(tasksRes.data.data?.slice(0, 3) || []); // Only show top 3 tasks
+                const taskList = tasksRes.data.data || [];
+                setAllTasks(taskList);
+                setTasks(taskList.filter(t => t.status === 'pending').slice(0, 4));
             } catch (err) {
-                console.error('Error fetching dashboard data:', err);
+                console.error('Dashboard error:', err);
             } finally {
                 setLoading(false);
             }
@@ -30,174 +35,264 @@ export default function Dashboard() {
         fetchData();
     }, []);
 
+    const getTaskAlerts = () => {
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        const overdue = [], dueToday = [];
+        allTasks.forEach(task => {
+            if (task.status === 'pending') {
+                const d = new Date(task.dueDate); d.setHours(0, 0, 0, 0);
+                if (d < today) overdue.push(task);
+                else if (d.getTime() === today.getTime()) dueToday.push(task);
+            }
+        });
+        return { overdue, dueToday };
+    };
+
+    const alerts = getTaskAlerts();
+
     if (loading) {
         return (
-            <div className="flex h-full items-center justify-center">
-                <div className="w-12 h-12 border-4 border-prime border-t-transparent rounded-full animate-spin"></div>
+            <div className="flex h-[50vh] items-center justify-center">
+                <div className="flex flex-col items-center gap-2">
+                    <div className="w-10 h-10 border-2 border-emerald-200 border-t-emerald-600 rounded-full animate-spin" />
+                    <p className="text-gray-500 font-medium text-xs">Loading farm dashboard...</p>
+                </div>
             </div>
         );
     }
 
     const pieData = [
-        { name: 'Income', value: data?.totalIncome || 0, color: '#10B981' },
-        { name: 'Expenses', value: data?.totalExpenses || 0, color: '#EF4444' },
+        { name: 'Income', value: data?.totalIncome || 0, color: '#10b981' },
+        { name: 'Expenses', value: data?.totalExpenses || 0, color: '#ef4444' },
     ];
 
-    const monthData = [
+    const monthData = [{
+        name: 'This Month',
+        Income: data?.thisMonthIncome || 0,
+        Expenses: data?.thisMonthExpenses || 0,
+    }];
+
+    const profitPositive = (data?.profitLoss || 0) >= 0;
+
+    const summaryCards = [
         {
-            name: 'This Month',
-            Income: data?.thisMonthIncome || 0,
-            Expenses: data?.thisMonthExpenses || 0,
+            title: 'Total Income',
+            amount: data?.totalIncome,
+            trend: '+12% vs last month',
+            trendUp: true,
+            icon: ArrowUpRight,
+            iconColor: 'text-emerald-600 bg-emerald-50 border-emerald-100',
+        },
+        {
+            title: 'Total Expenses',
+            amount: data?.totalExpenses,
+            trend: '+3% vs last month',
+            trendUp: false,
+            icon: ArrowDownRight,
+            iconColor: 'text-red-600 bg-red-50 border-red-100',
+        },
+        {
+            title: 'Net Profit',
+            amount: data?.profitLoss,
+            trend: profitPositive ? 'Healthy margin' : 'Review spending',
+            trendUp: profitPositive,
+            icon: Banknote,
+            iconColor: profitPositive ? 'text-blue-600 bg-blue-50 border-blue-100' : 'text-red-600 bg-red-50 border-red-100',
+        },
+        {
+            title: 'This Month Profit',
+            amount: data?.thisMonthProfitLoss,
+            trend: 'Current period',
+            trendUp: (data?.thisMonthProfitLoss || 0) >= 0,
+            icon: Calendar,
+            iconColor: 'text-gray-600 bg-gray-50 border-gray-100',
         },
     ];
 
     return (
-        <div className="space-y-8 pb-10">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-6 max-w-6xl mx-auto">
+            {/* Header Area */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-gray-100">
                 <div>
-                    <h1 className="text-3xl font-bold bg-gradient-to-r from-prime to-sec bg-clip-text text-transparent">
-                        Farm Overview
-                    </h1>
-                    <p className={darkMode ? 'text-gray-400' : 'text-gray-500'}>Welcome to your AgriTrack dashboard</p>
+                    <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
+                    <p className="text-sm text-gray-500 mt-1">
+                        Here is a clean summary of your farm's performance and upcoming tasks.
+                    </p>
                 </div>
-
-                {/* Weather Widget simulation */}
-                <div className={`${darkMode ? 'bg-darkCard border-darkBorder' : 'bg-white border-gray-100'} px-6 py-4 rounded-3xl shadow-sm border flex items-center gap-4`}>
-                    <div className="bg-amber-100 p-3 rounded-2xl text-amber-600">
-                        <Sun size={28} />
-                    </div>
-                    <div>
-                        <p className={`text-xl font-black ${darkMode ? 'text-white' : 'text-gray-800'}`}>32°C</p>
-                        <p className={`text-xs font-bold uppercase tracking-widest ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>Sunny • Nashik</p>
-                    </div>
+                <div className="flex items-center gap-3">
+                    <button
+                        onClick={() => navigate('/reports')}
+                        className="btn-secondary"
+                    >
+                        View Financial Reports
+                    </button>
+                    <button
+                        onClick={() => navigate('/crops')}
+                        className="btn-primary"
+                    >
+                        <Sprout size={16} />
+                        Add New Crop
+                    </button>
                 </div>
             </div>
 
-            {/* Summary Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <SummaryCard
-                    title="Total Income"
-                    amount={data?.totalIncome}
-                    icon={ArrowUpCircle}
-                    color="text-emerald-500"
-                    bg="bg-emerald-50"
-                    darkMode={darkMode}
-                />
-                <SummaryCard
-                    title="Total Expenses"
-                    amount={data?.totalExpenses}
-                    icon={ArrowDownCircle}
-                    color="text-red-500"
-                    bg="bg-red-50"
-                    darkMode={darkMode}
-                />
-                <SummaryCard
-                    title="Net Profit"
-                    amount={data?.profitLoss}
-                    icon={Banknote}
-                    color={data?.profitLoss >= 0 ? "text-prime" : "text-red-500"}
-                    bg={data?.profitLoss >= 0 ? "bg-emerald-50" : "bg-red-50"}
-                    darkMode={darkMode}
-                />
-                <SummaryCard
-                    title="This Month Profit"
-                    amount={data?.thisMonthProfitLoss}
-                    icon={Calendar}
-                    color="text-blue-500"
-                    bg="bg-blue-50"
-                    darkMode={darkMode}
-                />
+            {/* Alerts */}
+            {(alerts.overdue.length > 0 || alerts.dueToday.length > 0) && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {alerts.overdue.length > 0 && (
+                        <div className="flex items-start gap-3 p-3.5 bg-red-50 border border-red-100 rounded-xl">
+                            <AlertCircle size={18} className="text-red-600 shrink-0 mt-0.5" />
+                            <div className="flex-1 min-w-0">
+                                <p className="font-semibold text-red-900 text-xs uppercase tracking-wider">Overdue Tasks</p>
+                                <p className="text-red-700 text-sm font-medium mt-1 truncate">
+                                    {alerts.overdue.map(t => t.title).join(', ')}
+                                </p>
+                            </div>
+                            <button onClick={() => navigate('/tasks')} className="text-xs font-semibold text-red-600 hover:underline shrink-0">
+                                View
+                            </button>
+                        </div>
+                    )}
+                    {alerts.dueToday.length > 0 && (
+                        <div className="flex items-start gap-3 p-3.5 bg-amber-50 border border-amber-100 rounded-xl">
+                            <Calendar size={18} className="text-amber-600 shrink-0 mt-0.5" />
+                            <div className="flex-1 min-w-0">
+                                <p className="font-semibold text-amber-900 text-xs uppercase tracking-wider">Due Today</p>
+                                <p className="text-amber-700 text-sm font-medium mt-1 truncate">
+                                    {alerts.dueToday.map(t => t.title).join(', ')}
+                                </p>
+                            </div>
+                            <button onClick={() => navigate('/tasks')} className="text-xs font-semibold text-amber-600 hover:underline shrink-0">
+                                View
+                            </button>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* Stats Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {summaryCards.map((card) => {
+                    const Icon = card.icon;
+                    return (
+                        <div
+                            key={card.title}
+                            className="card p-5 bg-white flex flex-col justify-between hover:shadow-md transition-shadow"
+                        >
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">{card.title}</span>
+                                <div className={`w-8 h-8 rounded-lg border flex items-center justify-center ${card.iconColor}`}>
+                                    <Icon size={16} />
+                                </div>
+                            </div>
+                            <div className="mt-4">
+                                <span className="text-2xl font-bold text-gray-900">
+                                    ₹{Math.abs(card.amount || 0).toLocaleString()}
+                                </span>
+                                <div className="flex items-center gap-1 mt-1">
+                                    <span className={`text-xs font-medium ${card.trendUp ? 'text-emerald-600' : 'text-red-500'}`}>
+                                        {card.trend}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    );
+                })}
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                {/* Charts */}
-                <div className="lg:col-span-2 space-y-8">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <div className={`${darkMode ? 'bg-darkCard border-darkBorder' : 'bg-white border-gray-100'} p-6 rounded-2xl shadow-lg border`}>
-                            <h3 className={`text-lg font-semibold mb-6 ${darkMode ? 'text-white' : ''}`}>Financial Overview</h3>
-                            <div className="h-64">
+            {/* Charts and Lists Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Main Content Areas */}
+                <div className="lg:col-span-2 space-y-6">
+                    {/* Charts Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {/* Financial Donut */}
+                        <div className="card p-5 bg-white">
+                            <div className="pb-3 border-b border-gray-50 mb-4">
+                                <h3 className="text-sm font-bold text-gray-800">Financial Ratio</h3>
+                            </div>
+                            <div className="h-52">
                                 <ResponsiveContainer width="100%" height="100%">
                                     <PieChart>
-                                        <Pie
-                                            data={pieData}
-                                            cx="50%"
-                                            cy="50%"
-                                            innerRadius={60}
-                                            outerRadius={80}
-                                            paddingAngle={5}
-                                            dataKey="value"
-                                        >
+                                        <Pie data={pieData} cx="50%" cy="50%" innerRadius={55} outerRadius={75} paddingAngle={4} dataKey="value">
                                             {pieData.map((entry, index) => (
-                                                <Cell key={`cell-${index}`} fill={entry.color} />
+                                                <Cell key={`cell-${index}`} fill={entry.color} stroke="none" />
                                             ))}
                                         </Pie>
-                                        <Tooltip />
-                                        <Legend />
+                                        <Tooltip formatter={(v) => `₹${v.toLocaleString()}`} />
+                                        <Legend iconType="circle" iconSize={8} />
                                     </PieChart>
                                 </ResponsiveContainer>
                             </div>
                         </div>
 
-                        <div className={`${darkMode ? 'bg-darkCard border-darkBorder' : 'bg-white border-gray-100'} p-6 rounded-2xl shadow-lg border`}>
-                            <h3 className={`text-lg font-semibold mb-6 ${darkMode ? 'text-white' : ''}`}>Monthly Performance</h3>
-                            <div className="h-64">
+                        {/* Month Bar */}
+                        <div className="card p-5 bg-white">
+                            <div className="pb-3 border-b border-gray-50 mb-4">
+                                <h3 className="text-sm font-bold text-gray-800">Monthly Flow</h3>
+                            </div>
+                            <div className="h-52">
                                 <ResponsiveContainer width="100%" height="100%">
-                                    <BarChart data={monthData}>
-                                        <XAxis dataKey="name" stroke={darkMode ? '#9ca3af' : '#374151'} />
-                                        <YAxis stroke={darkMode ? '#9ca3af' : '#374151'} />
-                                        <Tooltip />
-                                        <Legend />
-                                        <Bar dataKey="Income" fill="#10B981" radius={[4, 4, 0, 0]} />
-                                        <Bar dataKey="Expenses" fill="#EF4444" radius={[4, 4, 0, 0]} />
+                                    <BarChart data={monthData} barGap={6}>
+                                        <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#9ca3af', fontSize: 10 }} />
+                                        <YAxis axisLine={false} tickLine={false} tick={{ fill: '#9ca3af', fontSize: 10 }} />
+                                        <Tooltip formatter={(v) => `₹${v.toLocaleString()}`} />
+                                        <Legend iconType="circle" iconSize={8} />
+                                        <Bar dataKey="Income" fill="#10b981" radius={[4, 4, 0, 0]} />
+                                        <Bar dataKey="Expenses" fill="#ef4444" radius={[4, 4, 0, 0]} />
                                     </BarChart>
                                 </ResponsiveContainer>
                             </div>
                         </div>
                     </div>
 
-                    {/* Recent Transactions */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <TransactionList title="Recent Expenses" items={data?.recentExpenses} type="expense" darkMode={darkMode} />
-                        <TransactionList title="Recent Incomes" items={data?.recentIncomes} type="income" darkMode={darkMode} />
+                    {/* Lists Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <TransactionList title="Recent Expenses" items={data?.recentExpenses} type="expense" />
+                        <TransactionList title="Recent Incomes" items={data?.recentIncomes} type="income" />
                     </div>
                 </div>
 
-                {/* Tasks Sidebar Quick Access */}
+                {/* Sidebar Column */}
                 <div className="space-y-6">
-                    {/* Budget Tracker */}
                     <BudgetTracker />
-                    
-                    <div className={`${darkMode ? 'bg-darkCard border-darkBorder' : 'bg-white border-gray-100'} p-6 rounded-3xl shadow-lg border h-full`}>
-                        <div className="flex items-center justify-between mb-6">
-                            <h3 className={`text-lg font-bold ${darkMode ? 'text-white' : ''}`}>Upcoming Tasks</h3>
-                            <Clock className="text-prime" size={20} />
+
+                    {/* Upcoming Tasks */}
+                    <div className="card p-5 bg-white">
+                        <div className="flex items-center justify-between pb-3 border-b border-gray-50 mb-4">
+                            <h3 className="text-sm font-bold text-gray-800">Pending Tasks</h3>
+                            <Clock size={16} className="text-gray-400" />
                         </div>
-                        <div className="space-y-4">
+                        <div className="space-y-2.5">
                             {tasks.length > 0 ? (
                                 tasks.map(task => (
-                                    <div key={task._id} className={`p-4 rounded-2xl border ${darkMode ? 'border-darkBorder bg-darkBg/50' : 'border-gray-50 bg-gray-50/50'}`}>
-                                        <div className="flex items-start gap-3">
-                                            <div className={`mt-1 h-2 w-2 rounded-full shrink-0 ${task.priority === 'high' ? 'bg-red-500' : 'bg-amber-500'}`} />
-                                            <div>
-                                                <p className={`font-bold text-sm leading-tight ${darkMode ? 'text-white' : 'text-gray-800'}`}>{task.title}</p>
-                                                <p className={`text-[10px] mt-1 font-bold underline ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>DUE: {new Date(task.dueDate).toLocaleDateString()}</p>
-                                            </div>
+                                    <div key={task._id} className="flex items-start justify-between gap-3 p-3 rounded-lg bg-gray-50 border border-gray-100">
+                                        <div className="min-w-0">
+                                            <p className="font-semibold text-xs text-gray-800 truncate">{task.title}</p>
+                                            <p className="text-[10px] text-gray-400 font-semibold mt-0.5">
+                                                DUE: {new Date(task.dueDate).toLocaleDateString()}
+                                            </p>
                                         </div>
+                                        <span className={`badge ${
+                                            task.priority === 'high' ? 'badge-red' : task.priority === 'medium' ? 'badge-yellow' : 'badge-blue'
+                                        } text-[10px] uppercase shrink-0`}>
+                                            {task.priority}
+                                        </span>
                                     </div>
                                 ))
                             ) : (
-                                <div className="text-center py-10">
-                                    <CheckCircle size={40} className={`mx-auto mb-2 ${darkMode ? 'text-darkBorder' : 'text-gray-100'}`} />
-                                    <p className={`text-sm font-medium ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>All caught up!</p>
+                                <div className="text-center py-6">
+                                    <CheckCircle size={28} className="mx-auto text-emerald-300 mb-2" />
+                                    <p className="text-xs text-gray-400 font-semibold">All tasks completed</p>
                                 </div>
                             )}
-                            <button
-                                onClick={() => window.location.href = '/tasks'}
-                                className="w-full py-3 text-sm font-bold text-prime hover:underline"
-                            >
-                                View All Tasks
-                            </button>
                         </div>
+                        <button
+                            onClick={() => navigate('/tasks')}
+                            className="w-full mt-3 text-xs font-bold text-emerald-600 hover:text-emerald-700 text-center py-2 hover:bg-emerald-50 rounded-lg transition-colors flex items-center justify-center gap-1"
+                        >
+                            Manage Tasks <ArrowRight size={12} />
+                        </button>
                     </div>
                 </div>
             </div>
@@ -205,46 +300,33 @@ export default function Dashboard() {
     );
 }
 
-function SummaryCard({ title, amount, icon: Icon, color, bg, darkMode }) {
+function TransactionList({ title, items, type }) {
+    const isExpense = type === 'expense';
     return (
-        <motion.div
-            whileHover={{ y: -5 }}
-            className={`p-6 rounded-2xl shadow-sm border hover:shadow-md transition-all ${
-                darkMode ? 'bg-darkCard border-darkBorder' : 'bg-white border-gray-100'
-            }`}
-        >
-            <div className="flex items-center justify-between">
-                <div>
-                    <p className={`text-sm font-medium ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{title}</p>
-                    <p className={`text-2xl font-bold mt-1 ${darkMode ? 'text-white' : ''}`}>₹{amount?.toLocaleString() || 0}</p>
-                </div>
-                <div className={`p-3 rounded-full ${bg}`}>
-                    <Icon className={`w-6 h-6 ${color}`} />
-                </div>
+        <div className="card p-5 bg-white">
+            <div className="flex items-center justify-between pb-3 border-b border-gray-50 mb-4">
+                <h3 className="text-sm font-bold text-gray-800">{title}</h3>
+                <span className={`text-2xs font-semibold px-2 py-0.5 rounded bg-gray-100 text-gray-500 uppercase tracking-wide`}>
+                    {items?.length || 0} entries
+                </span>
             </div>
-        </motion.div>
-    );
-}
-
-function TransactionList({ title, items, type, darkMode }) {
-    return (
-        <div className={`${darkMode ? 'bg-darkCard border-darkBorder' : 'bg-white border-gray-100'} p-6 rounded-2xl shadow-lg border`}>
-            <h3 className={`text-lg font-semibold mb-4 ${darkMode ? 'text-white' : ''}`}>{title}</h3>
-            <div className="space-y-4">
+            <div className="space-y-2">
                 {items?.length > 0 ? (
-                    items.map((item) => (
-                        <div key={item._id} className={`flex items-center justify-between p-3 rounded-xl ${darkMode ? 'bg-darkBg' : 'bg-gray-50'}`}>
-                            <div>
-                                <p className={`font-medium truncate max-w-[120px] ${darkMode ? 'text-white' : 'text-gray-900'}`}>{item.description || item.source}</p>
-                                <p className={`text-[10px] font-bold ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>{new Date(item.date).toLocaleDateString()}</p>
+                    items.map(item => (
+                        <div key={item._id} className="flex items-center justify-between p-2 rounded-lg hover:bg-gray-50 transition-colors">
+                            <div className="min-w-0">
+                                <p className="font-semibold text-xs text-gray-800 truncate">
+                                    {isExpense ? `${item.type}` : `${item.crop}`}
+                                </p>
+                                <p className="text-[10px] text-gray-400 font-medium">{new Date(item.date).toLocaleDateString()}</p>
                             </div>
-                            <span className={`font-semibold text-sm ${type === 'expense' ? 'text-red-500' : 'text-emerald-500'}`}>
-                                {type === 'expense' ? '-' : '+'}₹{item.amount}
+                            <span className={`font-bold text-xs ${isExpense ? 'text-red-500' : 'text-emerald-600'}`}>
+                                {isExpense ? '−' : '+'}₹{item.amount?.toLocaleString()}
                             </span>
                         </div>
                     ))
                 ) : (
-                    <p className={`text-center py-4 text-sm font-medium ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>No recent activity</p>
+                    <p className="text-center py-4 text-xs text-gray-400">No activity</p>
                 )}
             </div>
         </div>

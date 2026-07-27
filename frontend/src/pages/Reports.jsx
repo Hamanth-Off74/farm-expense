@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import api from '../api';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from 'recharts';
-import { Filter, Download, Calendar } from 'lucide-react';
+import { Download, Calendar } from 'lucide-react';
 
 export default function Reports() {
     const [reportData, setReportData] = useState([]);
@@ -28,21 +28,21 @@ export default function Reports() {
     };
 
     return (
-        <div className="space-y-8">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-6">
+            {/* Clean Page Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-gray-100">
                 <div>
-                    <h1 className="text-3xl font-bold text-gray-900">Financial Reports</h1>
-                    <p className="text-gray-500">Analyze your farm's performance over time</p>
+                    <h1 className="text-2xl font-bold text-gray-900">Financial Reports</h1>
+                    <p className="text-sm text-gray-500 mt-1">Analyze and review your farm's financial flow and profits.</p>
                 </div>
-
                 <div className="flex items-center gap-3">
-                    <div className="flex bg-white rounded-xl shadow-sm border border-gray-100 p-1">
+                    <div className="flex bg-white rounded-lg shadow-sm border border-gray-200 p-0.5">
                         {['weekly', 'monthly', 'yearly'].map((p) => (
                             <button
                                 key={p}
                                 onClick={() => setPeriod(p)}
-                                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${period === p
-                                        ? 'bg-prime text-white shadow-md'
+                                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${period === p
+                                        ? 'bg-emerald-50 text-emerald-700'
                                         : 'text-gray-500 hover:text-gray-800'
                                     }`}
                             >
@@ -54,7 +54,7 @@ export default function Reports() {
                     <select
                         value={year}
                         onChange={(e) => setYear(e.target.value)}
-                        className="bg-white border border-gray-100 rounded-xl px-4 py-2 shadow-sm font-medium outline-none focus:ring-2 focus:ring-prime/20"
+                        className="bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-xs font-semibold outline-none focus:ring-2 focus:ring-emerald-500/20 shadow-sm"
                     >
                         {[2023, 2024, 2025, 2026].map(y => (
                             <option key={y} value={y}>{y}</option>
@@ -64,97 +64,96 @@ export default function Reports() {
             </div>
 
             {loading ? (
-                <div className="flex h-96 items-center justify-center">
-                    <div className="w-12 h-12 border-4 border-prime border-t-transparent rounded-full animate-spin"></div>
+                <div className="flex h-64 items-center justify-center">
+                    <div className="w-8 h-8 border-2 border-emerald-200 border-t-emerald-600 rounded-full animate-spin" />
                 </div>
             ) : reportData.length === 0 ? (
-                <div className="bg-white p-20 rounded-3xl border border-dashed border-gray-300 text-center">
-                    <Calendar className="mx-auto h-12 w-12 text-gray-300 mb-4" />
-                    <p className="text-gray-500 font-medium">No data available for the selected period.</p>
+                <div className="bg-white p-12 rounded-xl border border-gray-100 text-center">
+                    <Calendar className="mx-auto h-10 w-10 text-gray-300 mb-3" />
+                    <p className="text-sm text-gray-400 font-semibold">No data available for the selected period.</p>
                 </div>
             ) : (
-                <div className="grid grid-cols-1 gap-8">
-                    {/* Income vs Expenses Bar Chart */}
-                    <div className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100">
-                        <h3 className="text-lg font-bold text-gray-800 mb-8">Income vs Expenses Comparison</h3>
-                        <div className="h-[400px]">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={reportData}>
-                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
-                                    <XAxis dataKey="period" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} />
-                                    <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} />
-                                    <Tooltip
-                                        contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                                        cursor={{ fill: '#f8fafc' }}
-                                    />
-                                    <Legend iconType="circle" />
-                                    <Bar dataKey="totalIncome" name="Income" fill="#10B981" radius={[6, 6, 0, 0]} />
-                                    <Bar dataKey="totalExpenses" name="Expenses" fill="#EF4444" radius={[6, 6, 0, 0]} />
-                                </BarChart>
-                            </ResponsiveContainer>
+                <div className="grid grid-cols-1 gap-6">
+                    {/* Charts Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {/* Income vs Expenses Bar Chart */}
+                        <div className="card p-5 bg-white">
+                            <h3 className="text-sm font-bold text-gray-800 mb-4">Comparison</h3>
+                            <div className="h-64">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <BarChart data={reportData}>
+                                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f5f5f5" />
+                                        <XAxis dataKey="period" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 10 }} />
+                                        <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 10 }} />
+                                        <Tooltip formatter={(v) => `₹${v.toLocaleString()}`} />
+                                        <Legend iconType="circle" iconSize={8} />
+                                        <Bar dataKey="totalIncome" name="Income" fill="#10b981" radius={[4, 4, 0, 0]} />
+                                        <Bar dataKey="totalExpenses" name="Expenses" fill="#ef4444" radius={[4, 4, 0, 0]} />
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            </div>
                         </div>
-                    </div>
 
-                    {/* Profit Trend Line Chart */}
-                    <div className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100">
-                        <h3 className="text-lg font-bold text-gray-800 mb-8">Net Profit Trend</h3>
-                        <div className="h-[400px]">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <LineChart data={reportData}>
-                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
-                                    <XAxis dataKey="period" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} />
-                                    <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} />
-                                    <Tooltip
-                                        contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                                    />
-                                    <Legend iconType="circle" />
-                                    <Line
-                                        type="monotone"
-                                        dataKey="profitLoss"
-                                        name="Net Profit"
-                                        stroke="#8B5CF6"
-                                        strokeWidth={4}
-                                        dot={{ r: 6, fill: '#8B5CF6', strokeWidth: 2, stroke: '#fff' }}
-                                        activeDot={{ r: 8 }}
-                                    />
-                                </LineChart>
-                            </ResponsiveContainer>
+                        {/* Profit Trend Line Chart */}
+                        <div className="card p-5 bg-white">
+                            <h3 className="text-sm font-bold text-gray-800 mb-4">Net Profit Trend</h3>
+                            <div className="h-64">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <LineChart data={reportData}>
+                                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f5f5f5" />
+                                        <XAxis dataKey="period" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 10 }} />
+                                        <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 10 }} />
+                                        <Tooltip formatter={(v) => `₹${v.toLocaleString()}`} />
+                                        <Legend iconType="circle" iconSize={8} />
+                                        <Line
+                                            type="monotone"
+                                            dataKey="profitLoss"
+                                            name="Net Profit"
+                                            stroke="#6366f1"
+                                            strokeWidth={2.5}
+                                            dot={{ r: 4, fill: '#6366f1', strokeWidth: 1.5, stroke: '#fff' }}
+                                        />
+                                    </LineChart>
+                                </ResponsiveContainer>
+                            </div>
                         </div>
                     </div>
 
                     {/* Data Table */}
-                    <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
-                        <div className="px-8 py-6 border-b border-gray-50 flex justify-between items-center">
-                            <h3 className="text-lg font-bold text-gray-800">Summary Data</h3>
+                    <div className="card bg-white overflow-hidden">
+                        <div className="px-5 py-4 border-b border-gray-50 flex justify-between items-center bg-gray-50/50">
+                            <h3 className="text-sm font-bold text-gray-800">Summary Details</h3>
                             <button
                                 onClick={() => window.print()}
-                                className="flex items-center gap-2 text-sm font-bold text-prime hover:text-sec transition-colors"
+                                className="flex items-center gap-1 text-xs font-bold text-emerald-600 hover:text-emerald-700 transition-colors"
                             >
-                                <Download size={16} /> Print Report
+                                <Download size={14} /> Print Report
                             </button>
                         </div>
-                        <table className="w-full">
-                            <thead className="bg-gray-50/50">
-                                <tr>
-                                    <th className="text-left py-4 px-8 text-xs font-bold text-gray-400 uppercase tracking-wider">Period</th>
-                                    <th className="text-right py-4 px-8 text-xs font-bold text-gray-400 uppercase tracking-wider">Income</th>
-                                    <th className="text-right py-4 px-8 text-xs font-bold text-gray-400 uppercase tracking-wider">Expenses</th>
-                                    <th className="text-right py-4 px-8 text-xs font-bold text-gray-400 uppercase tracking-wider">Net Profit</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-50">
-                                {reportData.map((row, idx) => (
-                                    <tr key={idx} className="hover:bg-gray-50/50 transition-colors">
-                                        <td className="py-4 px-8 font-bold text-gray-700">{row.period}</td>
-                                        <td className="py-4 px-8 text-right font-semibold text-emerald-600">₹{row.totalIncome.toLocaleString()}</td>
-                                        <td className="py-4 px-8 text-right font-semibold text-red-500">₹{row.totalExpenses.toLocaleString()}</td>
-                                        <td className={`py-4 px-8 text-right font-bold ${row.profitLoss >= 0 ? 'text-prime' : 'text-red-600'}`}>
-                                            ₹{row.profitLoss.toLocaleString()}
-                                        </td>
+                        <div className="overflow-x-auto">
+                            <table className="w-full whitespace-nowrap">
+                                <thead>
+                                    <tr className="bg-gray-50">
+                                        <th className="px-5 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Period</th>
+                                        <th className="px-5 py-3 text-right text-xs font-semibold text-gray-400 uppercase tracking-wider">Income</th>
+                                        <th className="px-5 py-3 text-right text-xs font-semibold text-gray-400 uppercase tracking-wider">Expenses</th>
+                                        <th className="px-5 py-3 text-right text-xs font-semibold text-gray-400 uppercase tracking-wider">Net Profit</th>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody className="divide-y divide-gray-100">
+                                    {reportData.map((row, idx) => (
+                                        <tr key={idx} className="hover:bg-gray-50/50 transition-colors">
+                                            <td className="px-5 py-3 text-xs font-bold text-gray-700">{row.period}</td>
+                                            <td className="px-5 py-3 text-right text-xs font-semibold text-emerald-600">₹{row.totalIncome.toLocaleString()}</td>
+                                            <td className="px-5 py-3 text-right text-xs font-semibold text-red-500">₹{row.totalExpenses.toLocaleString()}</td>
+                                            <td className={`px-5 py-3 text-right text-xs font-bold ${row.profitLoss >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+                                                ₹{row.profitLoss.toLocaleString()}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             )}

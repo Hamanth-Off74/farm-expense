@@ -36,9 +36,8 @@ export default function BillScanner({ onScanComplete, onClose }) {
       const formData = new FormData();
       formData.append('billImage', selectedFile);
 
-      const res = await api.post('/expenses/scan-bill', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      const res = await api.post('/expenses/scan-bill', formData);
+
 
       if (res.data.success) {
         setScanResult(res.data.data);

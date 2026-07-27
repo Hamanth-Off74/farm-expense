@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { SignedIn, SignedOut, SignIn, SignUp, RedirectToSignIn, useAuth } from '@clerk/clerk-react';
 import Layout from './Layout';
-import Login from './pages/Login';
-import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import NotFound from './pages/NotFound';
 import Expenses from './pages/Expenses';
@@ -12,54 +11,114 @@ import Reports from './pages/Reports';
 import Profile from './pages/Profile';
 import Tasks from './pages/Tasks';
 import DailyPrices from './pages/DailyPrices';
+import AboutProject from './pages/AboutProject';
+import api from './api';
+
+function ClerkAxiosInterceptor({ children }) {
+  const { getToken } = useAuth();
+  
+  useEffect(() => {
+    const requestInterceptor = api.interceptors.request.use(async (config) => {
+      try {
+        const token = await getToken();
+        if (token) {
+          config.headers.Authorization = `Bearer ${token}`;
+        }
+      } catch (err) {
+        // Handle error
+      }
+      return config;
+    });
+
+    return () => {
+      api.interceptors.request.eject(requestInterceptor);
+    };
+  }, [getToken]);
+
+  return <>{children}</>;
+}
 
 export default function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      setIsAuthenticated(true);
-    }
-    setLoading(false);
-  }, []);
-
-  const handleLogin = (token) => {
-    localStorage.setItem('token', token);
-    setIsAuthenticated(true);
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    setIsAuthenticated(false);
-  };
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-screen bg-gray-50">
-        <div className="w-16 h-16 border-4 border-prime border-t-transparent rounded-full animate-spin"></div>
-      </div>
-    );
-  }
-
   return (
-    <Routes>
-      <Route path="/login" element={!isAuthenticated ? <Login onLogin={handleLogin} /> : <Navigate to="/" />} />
-      <Route path="/register" element={!isAuthenticated ? <Register onLogin={handleLogin} /> : <Navigate to="/" />} />
+    <ClerkAxiosInterceptor>
+      <Routes>
+        <Route path="/login/*" element={
+          <div className="flex items-center justify-center min-h-screen bg-gray-50">
+            <SignIn routing="path" path="/login" signUpUrl="/register" />
+          </div>
+        } />
 
-      {/* Protected Routes */}
-      <Route path="/" element={isAuthenticated ? <Layout><Dashboard /></Layout> : <Navigate to="/login" />} />
-      <Route path="/expenses" element={isAuthenticated ? <Layout><Expenses /></Layout> : <Navigate to="/login" />} />
-      <Route path="/incomes" element={isAuthenticated ? <Layout><Incomes /></Layout> : <Navigate to="/login" />} />
-      <Route path="/crops" element={isAuthenticated ? <Layout><Crops /></Layout> : <Navigate to="/login" />} />
-      <Route path="/reports" element={isAuthenticated ? <Layout><Reports /></Layout> : <Navigate to="/login" />} />
-      <Route path="/tasks" element={isAuthenticated ? <Layout><Tasks /></Layout> : <Navigate to="/login" />} />
-      <Route path="/daily-prices" element={isAuthenticated ? <Layout><DailyPrices /></Layout> : <Navigate to="/login" />} />
-      <Route path="/profile" element={isAuthenticated ? <Layout><Profile /></Layout> : <Navigate to="/login" />} />
-      {/* Add other protected routes here */}
+        <Route path="/register/*" element={
+          <div className="flex items-center justify-center min-h-screen bg-gray-50">
+            <SignUp routing="path" path="/register" signInUrl="/login" />
+          </div>
+        } />
 
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+        <Route path="/" element={
+          <>
+            <SignedIn><Layout><Dashboard /></Layout></SignedIn>
+            <SignedOut><RedirectToSignIn /></SignedOut>
+          </>
+        } />
+
+        <Route path="/expenses" element={
+          <>
+            <SignedIn><Layout><Expenses /></Layout></SignedIn>
+            <SignedOut><RedirectToSignIn /></SignedOut>
+          </>
+        } />
+
+        <Route path="/incomes" element={
+          <>
+            <SignedIn><Layout><Incomes /></Layout></SignedIn>
+            <SignedOut><RedirectToSignIn /></SignedOut>
+          </>
+        } />
+
+        <Route path="/crops" element={
+          <>
+            <SignedIn><Layout><Crops /></Layout></SignedIn>
+            <SignedOut><RedirectToSignIn /></SignedOut>
+          </>
+        } />
+
+        <Route path="/reports" element={
+          <>
+            <SignedIn><Layout><Reports /></Layout></SignedIn>
+            <SignedOut><RedirectToSignIn /></SignedOut>
+          </>
+        } />
+
+        <Route path="/tasks" element={
+          <>
+            <SignedIn><Layout><Tasks /></Layout></SignedIn>
+            <SignedOut><RedirectToSignIn /></SignedOut>
+          </>
+        } />
+
+        <Route path="/daily-prices" element={
+          <>
+            <SignedIn><Layout><DailyPrices /></Layout></SignedIn>
+            <SignedOut><RedirectToSignIn /></SignedOut>
+          </>
+        } />
+
+        <Route path="/profile" element={
+          <>
+            <SignedIn><Layout><Profile /></Layout></SignedIn>
+            <SignedOut><RedirectToSignIn /></SignedOut>
+          </>
+        } />
+
+        <Route path="/about" element={
+          <>
+            <SignedIn><Layout><AboutProject /></Layout></SignedIn>
+            <SignedOut><RedirectToSignIn /></SignedOut>
+          </>
+        } />
+
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </ClerkAxiosInterceptor>
   );
 }

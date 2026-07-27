@@ -1,7 +1,7 @@
 export const translations = {
   en: {
     // Common
-    appName: 'AgriTrack',
+    appName: 'Farm Expense',
     modernFarm: 'Modern Farm',
     signOut: 'Sign Out',
     save: 'Save',
@@ -17,7 +17,7 @@ export const translations = {
     district: 'District',
     market: 'Market',
     selectLanguage: 'Language',
-    uploadBill: 'Upload Bill Photo',
+    uploadBill: 'Upload Bill Photo (Optional)',
     viewBill: 'View Bill',
     noBill: 'No Bill Photo',
 
@@ -30,7 +30,8 @@ export const translations = {
       tasks: 'Tasks',
       reports: 'Reports',
       profile: 'Profile',
-      dailyPrices: 'Daily Prices',
+      dailyPrices: 'Mandi Prices',
+      about: 'User Guide',
     },
 
     // Dashboard
@@ -227,7 +228,7 @@ export const translations = {
 
   ta: {
     // Common - Tamil
-    appName: 'அக்ரிட்ராக்',
+    appName: 'பண்ணை செலவுகள்',
     modernFarm: 'நவீன பண்ணை',
     signOut: 'வெளியேறு',
     save: 'சேமி',
@@ -243,7 +244,7 @@ export const translations = {
     district: 'மாவட்டம்',
     market: 'சந்தை',
     selectLanguage: 'மொழி',
-    uploadBill: 'பில் புகைப்படம் பதிவேற்றவும்',
+    uploadBill: 'பில் புகைப்படம் பதிவேற்றவும் (விருப்பம்)',
     viewBill: 'பில் பார்க்க',
     noBill: 'பில் புகைப்படம் இல்லை',
 
@@ -256,7 +257,8 @@ export const translations = {
       tasks: 'பணிகள்',
       reports: 'அறிக்கைகள்',
       profile: 'சுயவிவரம்',
-      dailyPrices: 'தினசரி விலைகள்',
+      dailyPrices: 'மண்டி விலைகள்',
+      about: 'பயனர் கையேடு',
     },
 
     // Dashboard
@@ -453,7 +455,7 @@ export const translations = {
 
   hi: {
     // Common - Hindi
-    appName: 'एग्रीट्रैक',
+    appName: 'फार्म एक्सपेंस',
     modernFarm: 'आधुनिक खेत',
     signOut: 'साइन आउट',
     save: 'सहेजें',
@@ -469,7 +471,7 @@ export const translations = {
     district: 'जिला',
     market: 'बाजार',
     selectLanguage: 'भाषा',
-    uploadBill: 'बिल फोटो अपलोड करें',
+    uploadBill: 'बिल फोटो अपलोड करें (वैकल्पिक)',
     viewBill: 'बिल देखें',
     noBill: 'बिल फोटो नहीं है',
 
@@ -482,7 +484,8 @@ export const translations = {
       tasks: 'कार्य',
       reports: 'रिपोर्ट',
       profile: 'प्रोफ़ाइल',
-      dailyPrices: 'दैनिक कीमतें',
+      dailyPrices: 'मंडी भाव',
+      about: 'उपयोगकर्ता निर्देशिका',
     },
 
     // Dashboard

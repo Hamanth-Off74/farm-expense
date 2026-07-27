@@ -61,85 +61,86 @@ export default function Profile() {
     if (loading) return <div className="text-center py-20 text-gray-500">Loading profile...</div>;
 
     return (
-        <div className="max-w-4xl mx-auto">
-            <div className="mb-8">
-                <h1 className="text-3xl font-bold text-gray-900">Account Settings</h1>
-                <p className="text-gray-500">Manage your personal and farm information</p>
+        <div className="space-y-6 max-w-4xl mx-auto">
+            {/* Clean Page Header */}
+            <div className="pb-4 border-b border-gray-100">
+                <h1 className="text-2xl font-bold text-gray-900">Account Settings</h1>
+                <p className="text-sm text-gray-500 mt-1">Manage your personal details and farm settings.</p>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Profile Summary Card */}
                 <div className="lg:col-span-1">
-                    <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 text-center">
-                        <div className="w-24 h-24 bg-gradient-to-br from-prime to-sec rounded-full mx-auto mb-4 flex items-center justify-center text-white text-3xl font-bold shadow-lg">
+                    <div className="card p-6 bg-white text-center flex flex-col items-center">
+                        <div className="w-20 h-20 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-full mb-4 flex items-center justify-center text-2xl font-bold">
                             {user?.name?.[0].toUpperCase()}
                         </div>
-                        <h2 className="text-xl font-bold text-gray-900">{user?.name}</h2>
-                        <p className="text-gray-500 text-sm mb-4">{user?.email}</p>
-                        <div className="flex items-center justify-center space-x-2 text-prime text-xs font-semibold bg-emerald-50 py-1 px-3 rounded-full w-fit mx-auto">
-                            <ShieldCheck size={14} />
-                            <span>Verified Account</span>
+                        <h2 className="text-sm font-bold text-gray-900">{user?.name}</h2>
+                        <p className="text-xs text-gray-400 font-medium mb-4">{user?.email}</p>
+                        <div className="flex items-center space-x-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-50 border border-emerald-100 py-1 px-3 rounded-md">
+                            <ShieldCheck size={12} />
+                            <span>Verified Profile</span>
                         </div>
                     </div>
                 </div>
 
                 {/* Edit Form */}
                 <div className="lg:col-span-2">
-                    <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+                    <div className="card p-6 bg-white">
                         {message.text && (
-                            <div className={`mb-6 p-4 rounded-xl ${message.type === 'success' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
+                            <div className={`mb-5 p-3 rounded-lg text-xs font-semibold ${message.type === 'success' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
                                 {message.text}
                             </div>
                         )}
 
-                        <form onSubmit={handleSubmit} className="space-y-6">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div className="space-y-2">
-                                    <label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                                        <User size={16} className="text-gray-400" /> Full Name
+                        <form onSubmit={handleSubmit} className="space-y-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="space-y-1">
+                                    <label className="text-2xs font-bold text-gray-400 uppercase tracking-wide flex items-center gap-1.5">
+                                        <User size={13} className="text-gray-400" /> Full Name
                                     </label>
                                     <input
                                         type="text"
                                         name="name"
                                         value={formData.name}
                                         onChange={handleChange}
-                                        className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-prime/20 outline-none"
+                                        className="form-input"
                                     />
                                 </div>
-                                <div className="space-y-2">
-                                    <label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                                        <Phone size={16} className="text-gray-400" /> Phone Number
+                                <div className="space-y-1">
+                                    <label className="text-2xs font-bold text-gray-400 uppercase tracking-wide flex items-center gap-1.5">
+                                        <Phone size={13} className="text-gray-400" /> Phone Number
                                     </label>
                                     <input
                                         type="text"
                                         name="phone"
                                         value={formData.phone}
                                         onChange={handleChange}
-                                        className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-prime/20 outline-none"
+                                        className="form-input"
                                     />
                                 </div>
-                                <div className="space-y-2">
-                                    <label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                                        <Sprout size={16} className="text-gray-400" /> Farm Name
+                                <div className="space-y-1">
+                                    <label className="text-2xs font-bold text-gray-400 uppercase tracking-wide flex items-center gap-1.5">
+                                        <Sprout size={13} className="text-gray-400" /> Farm Name
                                     </label>
                                     <input
                                         type="text"
                                         name="farmName"
                                         value={formData.farmName}
                                         onChange={handleChange}
-                                        className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-prime/20 outline-none"
+                                        className="form-input"
                                     />
                                 </div>
-                                <div className="space-y-2">
-                                    <label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                                        <MapPin size={16} className="text-gray-400" /> Location
+                                <div className="space-y-1">
+                                    <label className="text-2xs font-bold text-gray-400 uppercase tracking-wide flex items-center gap-1.5">
+                                        <MapPin size={13} className="text-gray-400" /> Location
                                     </label>
                                     <input
                                         type="text"
                                         name="location"
                                         value={formData.location}
                                         onChange={handleChange}
-                                        className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-prime/20 outline-none"
+                                        className="form-input"
                                     />
                                 </div>
                             </div>
@@ -148,14 +149,14 @@ export default function Profile() {
                                 <button
                                     type="submit"
                                     disabled={saving}
-                                    className="bg-prime hover:bg-sec text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-prime/20 transition-all active:scale-95 flex items-center gap-2"
+                                    className="btn-primary"
                                 >
                                     {saving ? (
-                                        <span className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full" />
+                                        <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                                     ) : (
                                         <>
-                                            <Save size={18} />
-                                            <span>Save Changes</span>
+                                            <Save size={14} />
+                                            <span>Save Settings</span>
                                         </>
                                     )}
                                 </button>

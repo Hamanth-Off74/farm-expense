@@ -30,12 +30,9 @@ export default function Expenses() {
     // Smart Translation Helper
     const autoTranslateCrop = (text) => {
         if (!text) return '';
-        // Find English crop name key
         const cropMap = t('cropNames');
         if (!cropMap) return text;
 
-        // If user typed English, translate it
-        // We need to look up in English keys
         const enCrops = translations.en.cropNames;
         const entry = Object.entries(enCrops).find(([key, val]) =>
             key.toLowerCase() === text.toLowerCase()
@@ -65,14 +62,14 @@ export default function Expenses() {
             const res = await api.get('/expenses');
             setItems(res.data.data || []);
         } catch (err) {
-            console.error(err);
+            console.error('Error fetching expenses:', err);
         } finally {
             setLoading(false);
         }
     };
 
     const handleDelete = async (id) => {
-        if (!window.confirm(t('expenses.deleteConfirm'))) return;
+        if (!window.confirm(t('expenses.confirmDelete') || 'Are you sure you want to delete this expense?')) return;
         try {
             await api.delete(`/expenses/${id}`);
             setItems(items.filter(item => item._id !== id));
@@ -81,22 +78,23 @@ export default function Expenses() {
         }
     };
 
-    // Called when BillScanner returns extracted data
     const handleScanComplete = (data) => {
-        // Map scanned category → expense type enum
+        setShowScanner(false);
         const typeMap = {
-            'Fertilizer': 'Fertilizer',
-            'Seeds': 'Seeds',
-            'Pesticides': 'Pesticides',
-            'Labor': 'Labor',
-            'Equipment': 'Equipment',
-            'Irrigation': 'Irrigation',
-            'Transportation': 'Transportation',
-            'Other': 'Other',
+            'seed': 'Seeds',
+            'fertilizer': 'Fertilizer',
+            'pesticide': 'Pesticides',
+            'labor': 'Labor',
+            'irrigation': 'Irrigation',
+            'equipment': 'Equipment',
+            'transport': 'Transportation',
+            'other': 'Other'
         };
+
         setFormData(prev => ({
             ...prev,
-            amount: data.amount ? String(data.amount) : prev.amount,
+            amount: data.totalAmount ? String(data.totalAmount) : prev.amount,
+            crop: data.cropName ? autoTranslateCrop(data.cropName) : prev.crop,
             type: typeMap[data.expenseType] || prev.type,
             date: data.date || prev.date,
             notes: [
@@ -121,16 +119,15 @@ export default function Expenses() {
                 data.append('billImage', formData.billImage);
             }
 
-            await api.post('/expenses', data, {
-                headers: { 'Content-Type': 'multipart/form-data' }
-            });
+            await api.post('/expenses', data);
 
             setShowModal(false);
             fetchItems();
             setFormData({ amount: '', type: '', crop: '', notes: '', date: new Date().toISOString().split('T')[0], billImage: null });
         } catch (err) {
             console.error(err);
-            alert(t('expenses.errorAdding'));
+            const errMsg = err.response?.data?.message || err.response?.data?.error || err.message;
+            alert(`${t('expenses.errorAdding')}: ${errMsg}`);
         }
     };
 
@@ -149,33 +146,33 @@ export default function Expenses() {
                 />
             )}
 
-            <div className="flex justify-between items-center">
+            {/* Clean Page Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-gray-100">
                 <div>
-                    <h1 className="text-3xl font-bold bg-gradient-to-r from-prime to-sec bg-clip-text text-transparent capitalize">
-                        {t('expenses.title')}
-                    </h1>
-                    <p className="text-gray-500">{t('expenses.subtitle')}</p>
+                    <h1 className="text-2xl font-bold text-gray-900">{t('expenses.title')}</h1>
+                    <p className="text-sm text-gray-500 mt-1">{t('expenses.subtitle')}</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-3">
                     <button
                         onClick={() => setShowScanner(true)}
-                        className="flex items-center space-x-2 bg-gradient-to-r from-emerald-500 to-teal-500 text-white px-4 py-2 rounded-xl shadow-lg hover:shadow-xl transition-all"
+                        className="btn-secondary"
                         title="Scan a bill to auto-fill expense"
                     >
-                        <ScanLine size={18} />
-                        <span className="hidden sm:inline text-sm font-medium">Scan Bill</span>
+                        <ScanLine size={16} />
+                        <span>Scan Bill</span>
                     </button>
                     <button
                         onClick={() => setShowModal(true)}
-                        className="flex items-center space-x-2 bg-gradient-to-r from-prime to-sec text-white px-5 py-2 rounded-xl shadow-lg hover:shadow-xl transition-all"
+                        className="btn-primary"
                     >
-                        <Plus size={20} />
+                        <Plus size={16} />
                         <span>{t('expenses.addExpense')}</span>
                     </button>
                 </div>
             </div>
 
-            <div className="flex flex-col md:flex-row gap-4">
+            {/* Search Filter bar */}
+            <div className="flex bg-white p-2 rounded-xl border border-gray-100 shadow-sm max-w-md">
                 <VoiceInput
                     placeholder={t('expenses.searchPlaceholder') || 'Search expenses by crop or notes...'}
                     value={searchTerm}
@@ -183,62 +180,63 @@ export default function Expenses() {
                 />
             </div>
 
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            {/* List / Table */}
+            <div className="card bg-white overflow-hidden">
                 {loading ? (
                     <div className="p-8 text-center text-gray-500">{t('loading')}</div>
                 ) : filteredItems.length === 0 ? (
                     <div className="p-12 text-center">
-                        <div className="bg-gray-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <Filter className="text-gray-400" />
+                        <div className="bg-gray-50 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 border border-gray-100">
+                            <Filter className="text-gray-400" size={18} />
                         </div>
-                        <h3 className="text-lg font-medium text-gray-900">{t('expenses.noExpenses')}</h3>
-                        <p className="text-gray-500 mt-1">{searchTerm ? 'No matches found.' : t('expenses.startAdding')}</p>
+                        <h3 className="text-sm font-bold text-gray-800">{t('expenses.noExpenses')}</h3>
+                        <p className="text-xs text-gray-400 mt-1">{searchTerm ? 'No matches found.' : t('expenses.startAdding')}</p>
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full whitespace-nowrap">
                             <thead className="bg-gray-50 border-b border-gray-100">
                                 <tr>
-                                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('date')}</th>
-                                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('expenses.crop')}</th>
-                                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('expenses.expenseType')}</th>
-                                    <th className="px-6 py-4 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('amount')}</th>
-                                    <th className="px-6 py-4 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('actions')}</th>
+                                    <th className="px-5 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">{t('date')}</th>
+                                    <th className="px-5 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">{t('expenses.crop')}</th>
+                                    <th className="px-5 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">{t('expenses.expenseType')}</th>
+                                    <th className="px-5 py-3 text-right text-xs font-semibold text-gray-400 uppercase tracking-wider">{t('amount')}</th>
+                                    <th className="px-5 py-3 text-right text-xs font-semibold text-gray-400 uppercase tracking-wider">{t('actions')}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">
                                 {filteredItems.map((item) => (
-                                    <tr key={item._id} className="hover:bg-gray-50 transition-colors">
-                                        <td className="py-4 px-6 text-gray-600 text-sm">
+                                    <tr key={item._id} className="hover:bg-gray-50/50 transition-colors">
+                                        <td className="py-3.5 px-5 text-gray-500 text-xs font-medium">
                                             {new Date(item.date).toLocaleDateString()}
                                         </td>
-                                        <td className="py-4 px-6 font-medium text-gray-900">{item.crop}</td>
-                                        <td className="py-4 px-6">
-                                            <span className="bg-red-50 text-red-700 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide">
+                                        <td className="py-3.5 px-5 font-semibold text-sm text-gray-800">{item.crop}</td>
+                                        <td className="py-3.5 px-5">
+                                            <span className="badge-red text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded">
                                                 {item.type || 'Other'}
                                             </span>
                                         </td>
-                                        <td className="py-4 px-6 text-right font-bold text-red-500">
+                                        <td className="py-3.5 px-5 text-right font-bold text-sm text-red-600">
                                             ₹{item.amount.toLocaleString()}
                                         </td>
-                                        <td className="py-4 px-6 text-right">
-                                            <div className="flex justify-end items-center space-x-2">
+                                        <td className="py-3.5 px-5 text-right">
+                                            <div className="flex justify-end items-center space-x-1.5">
                                                 {item.billImage && (
                                                     <a
                                                         href={`http://localhost:5000/${item.billImage}`}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
-                                                        className="text-prime hover:text-sec transition-colors p-2"
+                                                        className="text-gray-400 hover:text-emerald-600 transition-colors p-1.5 rounded-lg hover:bg-gray-100"
                                                         title={t('viewBill')}
                                                     >
-                                                        <ImageIcon size={18} />
+                                                        <ImageIcon size={16} />
                                                     </a>
                                                 )}
                                                 <button
                                                     onClick={() => handleDelete(item._id)}
-                                                    className="text-gray-400 hover:text-red-500 transition-colors p-2"
+                                                    className="text-gray-400 hover:text-red-600 transition-colors p-1.5 rounded-lg hover:bg-red-50"
                                                 >
-                                                    <Trash2 size={18} />
+                                                    <Trash2 size={16} />
                                                 </button>
                                             </div>
                                         </td>
@@ -250,23 +248,29 @@ export default function Expenses() {
                 )}
             </div>
 
+            {/* Modal */}
             {showModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 animate-in fade-in zoom-in duration-200">
-                        <h2 className="text-2xl font-bold mb-6">{t('expenses.addEntry')}</h2>
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4">
+                    <div className="bg-white rounded-2xl shadow-modal w-full max-w-md p-6 border border-gray-100">
+                        <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-5">
+                            <h2 className="text-base font-bold text-gray-900">{t('expenses.addEntry')}</h2>
+                            <button onClick={() => setShowModal(false)} className="p-1 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600">
+                                <X size={16} />
+                            </button>
+                        </div>
                         <form onSubmit={handleSubmit} className="space-y-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">{t('date')}</label>
+                                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">{t('date')}</label>
                                 <input
                                     type="date"
                                     required
-                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-prime outline-none"
+                                    className="form-input"
                                     value={formData.date}
                                     onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">{t('expenses.cropName')}</label>
+                                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">{t('expenses.cropName')}</label>
                                 <VoiceInput
                                     placeholder={t('expenses.cropPlaceholder')}
                                     value={formData.crop}
@@ -275,7 +279,7 @@ export default function Expenses() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">{t('amount')} (₹)</label>
+                                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">{t('amount')} (₹)</label>
                                 <VoiceInput
                                     placeholder="Enter amount..."
                                     value={formData.amount}
@@ -287,9 +291,9 @@ export default function Expenses() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">{t('expenses.expenseType')}</label>
+                                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">{t('expenses.expenseType')}</label>
                                 <select
-                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-prime outline-none"
+                                    className="form-input"
                                     value={formData.type}
                                     onChange={(e) => setFormData({ ...formData, type: e.target.value })}
                                     required
@@ -306,7 +310,7 @@ export default function Expenses() {
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">{t('expenses.notesOptional')}</label>
+                                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">{t('expenses.notesOptional')}</label>
                                 <VoiceInput
                                     placeholder={t('expenses.notesPlaceholder')}
                                     value={formData.notes}
@@ -314,7 +318,7 @@ export default function Expenses() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">{t('uploadBill')}</label>
+                                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">{t('uploadBill')}</label>
                                 <div className="mt-1 flex items-center">
                                     <input
                                         type="file"
@@ -325,10 +329,10 @@ export default function Expenses() {
                                     />
                                     <label
                                         htmlFor="bill-upload"
-                                        className="cursor-pointer flex items-center space-x-2 bg-gray-50 border border-gray-300 border-dashed rounded-lg px-4 py-2 w-full hover:bg-gray-100 transition-colors"
+                                        className="cursor-pointer flex items-center space-x-2 bg-gray-50 border border-gray-200 border-dashed rounded-lg px-4 py-2 w-full hover:bg-gray-100 transition-colors"
                                     >
                                         <FileText size={18} className="text-gray-400" />
-                                        <span className="text-sm text-gray-500 truncate">
+                                        <span className="text-xs text-gray-500 truncate">
                                             {formData.billImage ? formData.billImage.name : t('uploadBill')}
                                         </span>
                                     </label>
@@ -344,17 +348,17 @@ export default function Expenses() {
                                 </div>
                             </div>
 
-                            <div className="flex gap-3 mt-6">
+                            <div className="flex gap-3 pt-3">
                                 <button
                                     type="button"
                                     onClick={() => setShowModal(false)}
-                                    className="flex-1 py-2 text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+                                    className="btn-secondary flex-1 justify-center"
                                 >
                                     {t('cancel')}
                                 </button>
                                 <button
                                     type="submit"
-                                    className="flex-1 py-2 text-white bg-prime rounded-lg hover:bg-opacity-90 transition-colors shadow-lg shadow-prime/30"
+                                    className="btn-primary flex-1 justify-center"
                                 >
                                     {t('save')}
                                 </button>
@@ -362,8 +366,7 @@ export default function Expenses() {
                         </form>
                     </div>
                 </div >
-            )
-            }
+            )}
         </div >
     );
 }

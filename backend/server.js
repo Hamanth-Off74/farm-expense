@@ -3,6 +3,16 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const path = require('path');
+const dns = require('dns');
+
+// Force IPv4 resolution first on Windows networks to prevent IPv6 DNS fetch failed timeouts
+if (dns.setDefaultResultOrder) {
+  dns.setDefaultResultOrder('ipv4first');
+}
+
+// Disable TLS verification for NIC (Government) API SSL certificates
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+
 
 // Load environment variables
 dotenv.config();
@@ -50,12 +60,19 @@ app.get('/api/health', (req, res) => {
 // Error handling middleware
 app.use((err, req, res, next) => {
   console.error(err.stack);
+  if (err.message === 'Unauthenticated' || err.name === 'UnauthorizedError') {
+    return res.status(401).json({ message: 'Authentication Error: Unauthenticated' });
+  }
   res.status(500).json({ message: 'Something went wrong!', error: err.message });
 });
+
+const { startScheduler } = require('./services/pushScheduler');
 
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
   console.log(`📡 API available at http://localhost:${PORT}/api`);
+  startScheduler();
 });
+
