@@ -12,6 +12,7 @@ import Profile from './pages/Profile';
 import Tasks from './pages/Tasks';
 import DailyPrices from './pages/DailyPrices';
 import AboutProject from './pages/AboutProject';
+import LandingPage from './pages/LandingPage';
 import api from './api';
 
 function ClerkAxiosInterceptor({ children }) {
@@ -73,7 +74,7 @@ export default function App() {
         <Route path="/" element={
           <>
             <SignedIn><Layout><Dashboard /></Layout></SignedIn>
-            <SignedOut><RedirectToSignIn /></SignedOut>
+            <SignedOut><LandingPage /></SignedOut>
           </>
         } />
 
