@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { useClerk } from '@clerk/clerk-react';
+import { useClerk, useUser } from '@clerk/clerk-react';
 import {
     LayoutDashboard, Wallet, TrendingUp, PieChart,
     Sprout, CheckSquare, LogOut, User as UserIcon,
@@ -23,6 +23,7 @@ function urlB64ToUint8Array(base64String) {
 export default function Layout({ children }) {
     const location = useLocation();
     const { signOut } = useClerk();
+    const { user: clerkUser } = useUser();
     const { t, language, changeLanguage, languageNames, availableLanguages } = useLanguage();
 
     const [user, setUser] = useState(null);
@@ -171,14 +172,14 @@ export default function Layout({ children }) {
                 </div>
 
                 {/* User + Logout */}
-                {user && (
+                {(clerkUser || user) && (
                     <div className="flex items-center gap-3 px-3 py-2">
                         <div className="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold text-xs flex-shrink-0">
-                            {user.name?.[0]?.toUpperCase() || 'F'}
+                            {(clerkUser?.firstName?.[0] || clerkUser?.primaryEmailAddress?.emailAddress?.[0] || user?.name?.[0] || 'F').toUpperCase()}
                         </div>
                         <div className="flex-1 min-w-0">
-                            <p className="text-xs font-semibold text-gray-800 truncate">{user.name}</p>
-                            <p className="text-[10px] text-gray-400 truncate">{user.farmName || 'My Farm'}</p>
+                            <p className="text-xs font-semibold text-gray-800 truncate">{clerkUser?.fullName || user?.name || 'Farmer'}</p>
+                            <p className="text-[10px] text-gray-400 truncate">{user?.farmName || 'My Farm'}</p>
                         </div>
                         <button onClick={handleLogout} title="Sign out"
                             className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors">
@@ -227,9 +228,9 @@ export default function Layout({ children }) {
                         </div>
                         <span className="font-bold text-gray-950 text-sm">Farm Expense</span>
                     </div>
-                    {user && (
+                    {(clerkUser || user) && (
                         <div className="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold text-xs">
-                            {user.name?.[0]?.toUpperCase() || 'F'}
+                            {(clerkUser?.firstName?.[0] || clerkUser?.primaryEmailAddress?.emailAddress?.[0] || user?.name?.[0] || 'F').toUpperCase()}
                         </div>
                     )}
                 </div>

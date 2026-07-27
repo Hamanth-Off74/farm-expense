@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
+import { useUser } from '@clerk/clerk-react';
 import api from '../api';
 import { User, Mail, Phone, MapPin, Sprout, Save, ShieldCheck } from 'lucide-react';
 
 export default function Profile() {
+    const { user: clerkUser } = useUser();
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -22,7 +24,7 @@ export default function Profile() {
                     const u = res.data.user;
                     setUser(u);
                     setFormData({
-                        name: u.name || '',
+                        name: u.name || clerkUser?.fullName || '',
                         phone: u.phone || '',
                         farmName: u.farmName || '',
                         location: u.location || '',
@@ -73,10 +75,10 @@ export default function Profile() {
                 <div className="lg:col-span-1">
                     <div className="card p-6 bg-white text-center flex flex-col items-center">
                         <div className="w-20 h-20 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-full mb-4 flex items-center justify-center text-2xl font-bold">
-                            {(user?.name?.[0] || user?.email?.[0] || 'F').toUpperCase()}
+                            {(clerkUser?.firstName?.[0] || clerkUser?.primaryEmailAddress?.emailAddress?.[0] || user?.name?.[0] || 'F').toUpperCase()}
                         </div>
-                        <h2 className="text-sm font-bold text-gray-900">{user?.name || 'Farmer'}</h2>
-                        <p className="text-xs text-gray-400 font-medium mb-4">{user?.email || 'No email'}</p>
+                        <h2 className="text-sm font-bold text-gray-900">{clerkUser?.fullName || user?.name || 'Farmer'}</h2>
+                        <p className="text-xs text-gray-400 font-medium mb-4">{clerkUser?.primaryEmailAddress?.emailAddress || user?.email || 'No email'}</p>
                         <div className="flex items-center space-x-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-50 border border-emerald-100 py-1 px-3 rounded-md">
                             <ShieldCheck size={12} />
                             <span>Verified Profile</span>
