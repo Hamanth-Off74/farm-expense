@@ -73,10 +73,10 @@ export default function Profile() {
                 <div className="lg:col-span-1">
                     <div className="card p-6 bg-white text-center flex flex-col items-center">
                         <div className="w-20 h-20 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-full mb-4 flex items-center justify-center text-2xl font-bold">
-                            {user?.name?.[0].toUpperCase()}
+                            {(user?.name?.[0] || user?.email?.[0] || 'F').toUpperCase()}
                         </div>
-                        <h2 className="text-sm font-bold text-gray-900">{user?.name}</h2>
-                        <p className="text-xs text-gray-400 font-medium mb-4">{user?.email}</p>
+                        <h2 className="text-sm font-bold text-gray-900">{user?.name || 'Farmer'}</h2>
+                        <p className="text-xs text-gray-400 font-medium mb-4">{user?.email || 'No email'}</p>
                         <div className="flex items-center space-x-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-50 border border-emerald-100 py-1 px-3 rounded-md">
                             <ShieldCheck size={12} />
                             <span>Verified Profile</span>

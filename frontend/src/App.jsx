@@ -15,9 +15,12 @@ import AboutProject from './pages/AboutProject';
 import api from './api';
 
 function ClerkAxiosInterceptor({ children }) {
-  const { getToken } = useAuth();
+  const { getToken, isLoaded } = useAuth();
+  const [ready, setReady] = useState(false);
   
   useEffect(() => {
+    if (!isLoaded) return;
+
     const requestInterceptor = api.interceptors.request.use(async (config) => {
       try {
         const token = await getToken();
@@ -25,15 +28,28 @@ function ClerkAxiosInterceptor({ children }) {
           config.headers.Authorization = `Bearer ${token}`;
         }
       } catch (err) {
-        // Handle error
+        console.error('Error getting Clerk token:', err);
       }
       return config;
     });
 
+    setReady(true);
+
     return () => {
       api.interceptors.request.eject(requestInterceptor);
     };
-  }, [getToken]);
+  }, [getToken, isLoaded]);
+
+  if (!isLoaded || !ready) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-gray-50">
+        <div className="flex flex-col items-center gap-2">
+          <div className="w-8 h-8 border-2 border-emerald-200 border-t-emerald-600 rounded-full animate-spin" />
+          <p className="text-gray-400 font-medium text-xs">Authenticating...</p>
+        </div>
+      </div>
+    );
+  }
 
   return <>{children}</>;
 }
