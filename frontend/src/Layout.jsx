@@ -98,7 +98,6 @@ export default function Layout({ children }) {
     const handleLogout = async () => {
         localStorage.removeItem('token');
         await signOut();
-        window.location.href = '/login';
     };
 
     const navItems = [
