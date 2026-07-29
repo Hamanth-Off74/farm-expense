@@ -10,6 +10,11 @@ import App from './App.jsx'
 // Import your publishable key
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
+console.log("--- APP CONFIG ---");
+console.log("VITE_API_URL:", import.meta.env.VITE_API_URL);
+console.log("VITE_BACKEND_URL:", import.meta.env.VITE_BACKEND_URL);
+console.log("------------------");
+
 if (!PUBLISHABLE_KEY) {
   throw new Error("Missing Publishable Key")
 }
